@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Client-side wire declarations for the subset of layer-shell v1 used here.
+     Requests are in wire order, including the unused popup slot. -->
+<protocol name="koi_layer">
+  <interface name="zwlr_layer_shell_v1" version="1">
+    <request name="get_layer_surface">
+      <arg name="id" type="new_id" interface="zwlr_layer_surface_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+      <arg name="output" type="object" interface="wl_output" allow-null="true"/>
+      <arg name="layer" type="uint"/>
+      <arg name="namespace" type="string"/>
+    </request>
+  </interface>
+  <interface name="zwlr_layer_surface_v1" version="1">
+    <request name="set_size"><arg name="w" type="uint"/><arg name="h" type="uint"/></request>
+    <request name="set_anchor"><arg name="edges" type="uint"/></request>
+    <request name="set_exclusive_zone"><arg name="zone" type="int"/></request>
+    <request name="set_margin">
+      <arg name="top" type="int"/><arg name="right" type="int"/>
+      <arg name="bottom" type="int"/><arg name="left" type="int"/>
+    </request>
+    <request name="set_keyboard_interactivity"><arg name="mode" type="uint"/></request>
+    <request name="get_popup"><arg name="popup" type="object" interface="xdg_popup"/></request>
+    <request name="ack_configure"><arg name="serial" type="uint"/></request>
+    <request name="destroy" type="destructor"/>
+    <event name="configure">
+      <arg name="serial" type="uint"/><arg name="w" type="uint"/><arg name="h" type="uint"/>
+    </event>
+    <event name="closed"/>
+  </interface>
+</protocol>

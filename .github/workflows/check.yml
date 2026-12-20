@@ -1,0 +1,37 @@
+name: Check Koi
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+    env:
+      CC: ${{ matrix.cc }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install build and headless rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang pkg-config libwayland-dev \
+            wayland-protocols libegl-dev libgles-dev libpng-dev libegl-mesa0 \
+            libgl1-mesa-dri sway
+      - name: Simulate fish and render snapshots
+        run: make -j2 check
+      - name: Exercise both layouts on a private Sway display
+        run: sh tests/wayland.sh
+      - name: Check the installed binary from outside the source tree
+        run: |
+          make install PREFIX="$RUNNER_TEMP/koi-test"
+          (cd "$RUNNER_TEMP" && ./koi-test/bin/koi --snapshot check.png && test -s check.png)
+          make uninstall PREFIX="$RUNNER_TEMP/koi-test"
+          test ! -e "$RUNNER_TEMP/koi-test/bin/koi"
