@@ -25,6 +25,20 @@
 and the dragonfly. Its path straightens as it lands, so the body stays aligned
 with the final approach.
 
+## The planet scenes
+
+`--scene saturn` and `--scene jupiter` keep the surface, the stroke
+textures and the final pass, and replace the fish with
+[an orrery](../src/orrery.h) and [its own shader](../shaders/planets.frag).
+The orrery places each moon on a circle in the orbital plane and projects
+it to the screen. The shader traces the flattened globe, that plane and the
+shadows that the planet, rings and moons cast on each other. Moons outside
+the square use the same damage rectangles as travelling koi.
+
+Another planet needs a row in `systems`, a cloud pattern in `planet` and
+moon colours in `moon`, selected by the `body` uniform. Keep the size of
+the GLSL moon arrays in sync with `MOONS`.
+
 ## Where to make changes
 
 | Goal | Start here |
@@ -49,8 +63,8 @@ renderer, canvas dimensions, frame rate and client CPU time.
 Run from the repository root.
 
 ```sh
-make test         # simulation only
-make snapshots    # four PNG renders under build/
+make test         # simulations only
+make snapshots    # seven PNG renders under build/
 make check        # both suites
 ```
 

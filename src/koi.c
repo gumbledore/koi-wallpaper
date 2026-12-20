@@ -48,12 +48,24 @@ static double now(void) {
     return t.tv_sec + t.tv_nsec * 1e-9;
 }
 #include "swim.h"
+#include "orrery.h"
+// The pond is scene 0. The others are orreries.
+static int scene;
+static void step(double dt) {
+    if (scene)
+        elapsed += dt;
+    else
+        advance(dt);
+}
 
 static const char vertex[] = "#version 300 es\n"
                              "void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);"
                              "gl_Position=vec4(p*2.-1.,0.,1.);}";
 static const char sim_src[] = {
 #include "pond.inc"
+    0};
+static const char planets_src[] = {
+#include "planets.inc"
     0};
 static const char draw_src[] = {
 #include "dots.inc"
@@ -64,6 +76,7 @@ static EGLSurface surface;
 static EGLContext context;
 static GLuint sim, draw, layers[2], target;
 static GLint t_loc, lighting_loc, joint_loc, traits_loc, dragon_loc, visitors_loc;
+static GLint moons_loc, orbits_loc;
 
 // The wall clock drives only the palette. Motion uses monotonic time so
 // sleeping, waking and changing time zones cannot advance the fish.
@@ -212,7 +225,14 @@ static void start_gpu(struct wl_display *display, struct wl_egl_window *window) 
     glClearColor(0, 0, 0, 1);
     fprintf(stderr, "Renderer: %s\n", glGetString(GL_RENDERER));
     glDisable(GL_DITHER);
-    sim = program(sim_src);
+    // Uniforms that a scene lacks have location -1, which GL ignores.
+    sim = program(scene ? planets_src : sim_src);
+    moons_loc = glGetUniformLocation(sim, "moons[0]");
+    orbits_loc = glGetUniformLocation(sim, "orbits[0]");
+    glUniform4f(glGetUniformLocation(sim, "view"), orrery->radius, orrery->tilt, orrery->roll,
+                orrery->sun);
+    glUniform1i(glGetUniformLocation(sim, "body"), scene - 1);
+    glUniform1i(glGetUniformLocation(sim, "count"), orrery->count);
     t_loc = glGetUniformLocation(sim, "time");
     lighting_loc = glGetUniformLocation(sim, "lighting");
     joint_loc = glGetUniformLocation(sim, "spine[0]");
@@ -234,6 +254,7 @@ static void start_gpu(struct wl_display *display, struct wl_egl_window *window) 
     glUniform1i(glGetUniformLocation(draw, "colors"), 2);
     glUniform1i(glGetUniformLocation(draw, "marks"), 3);
     spawn();
+    start_orrery();
     uint32_t motion_seed = seed;
     uint32_t noise[256 * 256];
     for (int i = 0; i < 256 * 256; i++)
@@ -250,8 +271,9 @@ static void start_gpu(struct wl_display *display, struct wl_egl_window *window) 
 typedef struct {
     int x, y, w, h;
 } Box;
-// One permanent square plus a rectangle for each koi and the dragonfly.
-enum { ANIMALS = FISH + 1 };
+// One permanent square plus a rectangle for each koi and the dragonfly,
+// or for each moon.
+enum { ANIMALS = MOONS > FISH + 1 ? MOONS : FISH + 1 };
 static Box areas[1 + ANIMALS];
 static int count_areas;
 static void include_animal(float x, float y, float radius) {
@@ -318,19 +340,22 @@ static bool present(void) {
 static void paint(void) {
     areas[0] = (Box){offset_x, offset_y, pixels, pixels};
     count_areas = 1;
+    pose_orrery(elapsed);
     int visitors = 0;
     for (int i = 0; i < FISH; i++)
         if (trips[i].active)
             visitors |= 1 << i;
     if (!square_only && (width != pixels || height != pixels)) {
         float pad = 1.f / grid;
-        for (int i = 0; i < FISH; i++) {
+        for (int i = 0; scene && i < orrery->count; i++)
+            include_animal(moons[i][0], moons[i][1], 1.75f * moons[i][3] + pad);
+        for (int i = 0; !scene && i < FISH; i++) {
             if (!trips[i].active)
                 continue;
             float *mid = joints[i][BONES / 2];
             include_animal(mid[0], mid[1], .61f * traits[i][0] + pad);
         }
-        if (flying)
+        if (flying && !scene)
             include_animal(dragon[0], dragon[1], .082f + pad);
     }
     glUseProgram(sim);
@@ -345,6 +370,8 @@ static void paint(void) {
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     glUniform4fv(dragon_loc, 1, dragon);
     glUniform1i(visitors_loc, visitors);
+    glUniform4fv(moons_loc, MOONS, moons[0]);
+    glUniform1fv(orbits_loc, MOONS, orbits);
     glBindFramebuffer(GL_FRAMEBUFFER, target);
     glViewport(0, 0, cells_w, cells_h);
     draw_areas(true);
@@ -365,7 +392,7 @@ static void snapshot(const char *path, double seconds) {
     else if (desktop_snapshot)
         margin = (Point){(float)offset_x / pixels, (float)offset_y / pixels};
     start_gpu(NULL, NULL);
-    advance(seconds);
+    step(seconds);
     paint();
     unsigned char *rgba = malloc((size_t)width * height * 4);
     if (!rgba)
@@ -535,7 +562,7 @@ static void run(struct wl_egl_window *window) {
         double t = now();
         if (ready && t >= due) {
             // Freeze the simulation while frame callbacks are suspended.
-            advance(fmin(t - last, .10));
+            step(fmin(t - last, .10));
             resize_canvas(window);
             paint();
             frames++;
@@ -586,6 +613,16 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--square-only"))
             square_only = true;
+        else if (!strcmp(argv[i], "--scene") && i + 1 < argc) {
+            scene = strcmp(argv[++i], "pond") ? -1 : 0;
+            for (int s = 0; s < SYSTEMS; s++)
+                if (!strcmp(argv[i], systems[s].name)) {
+                    scene = s + 1;
+                    orrery = &systems[s];
+                }
+            if (scene < 0)
+                die("Unknown scene. Use pond, saturn or jupiter.");
+        }
         else if (!strcmp(argv[i], "--stats"))
             stats = true;
         else if (!strcmp(argv[i], "--size") && i + 1 < argc)
@@ -608,6 +645,7 @@ int main(int argc, char **argv) {
             puts("Koi | Live Wayland wallpaper\n\n"
                  "  koi --check          Check Wayland protocols without opening a surface\n"
                  "  koi [options]        Start the wallpaper, press Ctrl+C to stop\n\n"
+                 "  --scene NAME         pond (default), saturn or jupiter, each with its moons\n"
                  "  --size N             Pond side, 120..2160 (default 480 logical pixels)\n"
                  "  --fps N              Frame cap, 10..120 (default 60)\n"
                  "  --square-only        Keep the existing background around the pond\n"

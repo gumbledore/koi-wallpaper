@@ -4,7 +4,7 @@ PKG_CONFIG ?= pkg-config
 CFLAGS ?= -O3 -Wall -Wextra -Wpedantic
 PKGS := wayland-client wayland-egl egl glesv2 libpng
 PROTOCOLS := $(shell $(PKG_CONFIG) --variable=pkgdatadir wayland-protocols)
-SIM := src/swim.h src/excursion.h src/flight.h src/water.h
+SIM := src/swim.h src/excursion.h src/flight.h src/water.h src/orrery.h
 GEN := build/layer build/viewporter build/fractional-scale
 SOURCES := src/koi.c $(addsuffix .c,$(GEN)) build/xdg.c
 .DEFAULT_GOAL := koi
@@ -13,7 +13,7 @@ SOURCES := src/koi.c $(addsuffix .c,$(GEN)) build/xdg.c
 
 all: koi
 
-koi: $(SOURCES) $(addsuffix .h,$(GEN)) $(SIM) build/pond.inc build/dots.inc Makefile
+koi: $(SOURCES) $(addsuffix .h,$(GEN)) $(SIM) build/pond.inc build/planets.inc build/dots.inc Makefile
 	$(PKG_CONFIG) --print-errors --exists $(PKGS)
 	$(CC) -std=c11 $(CPPFLAGS) $(CFLAGS) -Ibuild $$($(PKG_CONFIG) --cflags $(PKGS)) \
 	    $(SOURCES) $(LDFLAGS) $$($(PKG_CONFIG) --libs $(PKGS)) -lm $(LDLIBS) -o $@
@@ -45,14 +45,21 @@ build/xdg.c: $(PROTOCOLS)/stable/xdg-shell/xdg-shell.xml | build
 build/test_swim: tests/test_swim.c $(SIM) Makefile | build
 	$(CC) -std=c11 $(CPPFLAGS) $(CFLAGS) -UNDEBUG -Isrc $< $(LDFLAGS) -lm $(LDLIBS) -o $@
 
-test: build/test_swim
+build/test_orrery: tests/test_orrery.c $(SIM) Makefile | build
+	$(CC) -std=c11 $(CPPFLAGS) $(CFLAGS) -UNDEBUG -Isrc $< $(LDFLAGS) -lm $(LDLIBS) -o $@
+
+test: build/test_swim build/test_orrery
 	./build/test_swim
+	./build/test_orrery
 
 snapshots: koi | build
 	./koi --seed 72 --size 360 --snapshot build/small.png
 	./koi --seed 72 --size 1080 --seconds 15 --snapshot build/large.png
 	./koi --seed 3 --size 360 --desktop 1024x720 --seconds 13 --snapshot build/outside.png
 	./koi --seed 3 --size 720 --desktop 2560x1440 --seconds 17 --snapshot build/return.png
+	./koi --scene saturn --seed 3 --size 720 --snapshot build/saturn.png
+	./koi --scene saturn --seed 3 --size 360 --desktop 1280x720 --seconds 90 --snapshot build/moons.png
+	./koi --scene jupiter --seed 3 --size 720 --snapshot build/jupiter.png
 
 check: test snapshots
 

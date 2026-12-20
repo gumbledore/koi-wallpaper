@@ -184,6 +184,7 @@ exec ~/.local/bin/koi --size 480 --fps 60
 | `./koi --size 360 --fps 30 --stats` | Smaller pond, lower frame cap and a performance report on exit |
 | `./koi --square-only --size 480` | Show your existing wallpaper around the square and keep the fish inside |
 | `./koi --seed 41` | Repeat a particular swim pattern on the same layout |
+| `./koi --scene saturn` | Swap the pond for [Saturn or Jupiter and their moons](#saturn-and-jupiter) |
 | `./koi --help` | Show all switches and ranges |
 
 Combine settings freely. The size range is 120–2160 and the frame cap is
@@ -203,6 +204,28 @@ occasionally flies in and lands on a lily pad.
 The colours fade between these points using your computer's local clock.
 The schedule stays the same year-round. Motion uses a separate clock, so a
 time zone change affects the light without skipping the fish forward.
+
+### Saturn and Jupiter
+
+![Saturn and its rings in a field of stars, with Titan and other moons out on the desktop](docs/saturn.png)
+
+`./koi --scene saturn` turns the square into an orrery. Mimas, Enceladus,
+Tethys, Dione, Rhea, Titan and Iapetus circle the planet with their true
+period ratios, one day every 32 seconds. Mimas laps Saturn in half a minute
+and Iapetus takes 42 minutes.
+
+![Jupiter with its red spot and the shadow of Io on the clouds, with an outer moon out on the desktop](docs/jupiter.png)
+
+`./koi --scene jupiter` shows Io, Europa, Ganymede and Callisto, one day
+every 17 seconds. Io laps Jupiter in half a minute and Callisto takes under
+five. The inner moons cross the face of the planet, drop their shadows on
+the clouds, and fade as they pass through Jupiter's own shadow behind it.
+
+In both scenes, distances are compressed so the inner moons stay near the
+planet while the outer ones travel across your desktop. Moon sizes are
+exaggerated. The local clock sets the phase. The planet is nearly full by
+day and a crescent at night. Every other switch works as it does for the
+pond, and `--seed` picks the starting positions of the moons.
 
 ### Save a still
 
