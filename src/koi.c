@@ -254,7 +254,8 @@ static void start_gpu(struct wl_display *display, struct wl_egl_window *window) 
     glUniform1i(glGetUniformLocation(draw, "colors"), 2);
     glUniform1i(glGetUniformLocation(draw, "marks"), 3);
     spawn();
-    start_orrery();
+    if (scene)
+        start_orrery();
     uint32_t motion_seed = seed;
     uint32_t noise[256 * 256];
     for (int i = 0; i < 256 * 256; i++)
@@ -348,7 +349,7 @@ static void paint(void) {
     if (!square_only && (width != pixels || height != pixels)) {
         float pad = 1.f / grid;
         for (int i = 0; scene && i < orrery->count; i++)
-            include_animal(moons[i][0], moons[i][1], 1.75f * moons[i][3] + pad);
+            include_animal(moons[i][0], moons[i][1], 2.1f * moons[i][3] + pad);
         for (int i = 0; !scene && i < FISH; i++) {
             if (!trips[i].active)
                 continue;

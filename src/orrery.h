@@ -40,7 +40,9 @@ static void start_orrery(void) {
 // Each moon is a screen position, its depth toward the viewer and a radius.
 static void pose_orrery(double time) {
     const System *s = orrery;
-    float outer = fmaxf(.455f, .46f + .9f * margin.x);
+    // The rolled ellipse must fit the canvas in both directions.
+    float rise = hypotf(sinf(s->roll), s->tilt * cosf(s->roll));
+    float outer = fmaxf(.455f, fminf(.46f + .9f * margin.x, (.46f + .9f * margin.y) / rise));
     float first = s->moons[0].distance, last = s->moons[s->count - 1].distance;
     float power = logf(outer / s->inner) / logf(last / first);
     for (int i = 0; i < s->count; i++) {

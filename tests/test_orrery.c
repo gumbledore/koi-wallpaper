@@ -6,7 +6,7 @@
 
 int main(void) {
     (void)spawn, (void)advance;
-    Point layouts[] = {{2.16667f, 1}, {.68f, .1667f}, {0, 0}};
+    Point layouts[] = {{2.16667f, 1}, {3.08f, 1}, {0, 0}};
     for (unsigned run = 0; run < 3 * SYSTEMS; run++) {
         const System *s = orrery = &systems[run / 3];
         int last = s->count - 1;
@@ -15,11 +15,13 @@ int main(void) {
         start_orrery();
         pose_orrery(0);
         float home[2] = {moons[last][0], moons[last][1]}, first = moons[0][0];
-        // Orbits stay in order, clear the planet and fit the width of the canvas.
+        // Orbits stay in order, clear the planet and fit the canvas.
         assert(orbits[0] > s->radius + moons[0][3]);
         for (int i = 1; i <= last; i++)
             assert(orbits[i] > orbits[i - 1]);
         assert(orbits[last] + moons[last][3] < .5f + margin.x);
+        float rise = hypotf(sinf(s->roll), s->tilt * cosf(s->roll));
+        assert(orbits[last] * rise + moons[last][3] < .5f + margin.y || (margin.x == 0 && margin.y == 0));
         // A moon is nearest the viewer below the planet on screen.
         for (int i = 0; i <= last; i++)
             assert(isfinite(moons[i][0]) &&

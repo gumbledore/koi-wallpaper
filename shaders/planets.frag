@@ -113,7 +113,7 @@ void moon(vec2 p,int i) {
     vec4 m=moons[i];
     vec2 d=toView(p-m.xy)/m.w;
     float r=length(d);
-    if(r>1.75)return;
+    if(r>2.1)return;
     float aa=.55*px/m.w;
     float disk=fade(1.-aa,1.+aa,r);
     vec3 normal=vec3(d,sqrt(max(0.,1.-r*r)));
@@ -178,7 +178,7 @@ void main() {
     cr=cos(view.z);
     polar=body==0?.902:.935;
     // The phase follows the clock, from nearly full by day to a crescent at night.
-    float azimuth=mix(.55,1.75,dusk);
+    float azimuth=mix(.55,2.15,dusk);
     sun=vec3(vec2(-sin(azimuth),-cos(azimuth))*sqrt(1.-view.w*view.w),view.w);
     sunView=vec3(sun.x,sun.y*sinB+sun.z*cosB,sun.z*sinB-sun.y*cosB);
     vec2 p=(gl_FragCoord.xy-origin)*px;
