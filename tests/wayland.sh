@@ -33,10 +33,10 @@ if [ -z "${WAYLAND_DISPLAY:-}" ]; then
     exit 1
 fi
 ./koi --check
-for mode in desktop square saturn jupiter; do
+for mode in desktop square saturn jupiter sol milky-way; do
     set -- --size 360 --stats --fps 30 --seed 72
     if [ "$mode" = square ]; then set -- "$@" --square-only; fi
-    case "$mode" in saturn|jupiter) set -- "$@" --scene "$mode" ;; esac
+    case "$mode" in saturn|jupiter|sol|milky-way) set -- "$@" --scene "$mode" ;; esac
     ./koi "$@" 2>"$runtime/client.log" &
     client=$!
     sleep 2

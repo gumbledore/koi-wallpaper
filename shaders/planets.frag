@@ -1,16 +1,17 @@
 #version 300 es
 precision highp float;
-// A planet and its moons in the same stroke format as the pond. Saturn
-// has rings and seven moons. Jupiter has the four Galilean moons.
+// A body and its satellites in the same stroke format as the pond: Saturn
+// and Jupiter with their moons, the Sun with its planets, and the Milky Way
+// with its dwarf galaxies.
 layout(location=0) out vec4 colors;
 layout(location=1) out vec4 marks;
 uniform sampler2D field;
 uniform float resolution, time;
 uniform vec2 lighting, origin;
 // view holds planet radius, sine of elevation, roll and sine of sun elevation
-uniform vec4 view, moons[7];
-uniform float orbits[7];
-uniform int body, count; // body 0 is Saturn, 1 is Jupiter
+uniform vec4 view, moons[8];
+uniform float orbits[8];
+uniform int body, count; // body 0 is Saturn, 1 Jupiter, 2 the Sun, 3 the Milky Way
 const float pi=3.14159265;
 vec3 ink;
 vec4 brush;
@@ -109,6 +110,43 @@ void planet(vec2 q) {
     float limb=sat(disc/(a*2.*R*px));
     put(cloud,stroke(.93,.42+.4*band,screenAngle(vec2(-hit.y,hit.x*sinB)),.1),limb);
 }
+void star(vec2 q) {
+    q+=1e-5; // The middle has no direction.
+    float r=length(q)/R;
+    if(r>3.2)return;
+    // Streamers of the corona, then the grainy disc with a darker limb.
+    vec4 n=noise4(normalize(q)*5.+.04*t);
+    put(vec3(1.,.58,.16),stroke(.7,.22,screenAngle(q),0.),
+        sat(.75*exp(-2.4*(r-1.)*(1.-.35*n.x)))*fade(2.4,3.2,r));
+    n=noise4(q/R*6.+vec2(.05,.02)*t);
+    vec3 fire=mix(vec3(1.,.6,.1),vec3(1.,.95,.62),sat(.55+.6*n.x));
+    fire*=1.-.55*smoothstep(.62,.8,n.y)*fade(.3,.5,abs(q.y)/R);
+    fire*=.62+.38*sqrt(max(0.,1.-r*r));
+    put(fire,stroke(.5,.5,0.,0.),fade(1.-.55*px/R,1.+.55*px/R,r));
+}
+void galaxy(vec2 q) {
+    vec2 plane=onPlane(q+1e-5)/R;
+    float r=length(plane);
+    if(r>1.1)return;
+    // The pattern turns as one piece, with the arms trailing.
+    float spin=.02*t,c=cos(spin),s=sin(spin);
+    vec2 g=vec2(plane.x*c+plane.y*s,plane.y*c-plane.x*s);
+    vec4 n=noise4(g*9.),grain=noise4(g*37.+7.);
+    float wind=2.*atan(g.y,g.x)+8.*log((r+.03)/.25)+1.2*n.x;
+    float arms=pow(.5+.5*cos(wind),2.)+.4*pow(.5+.5*cos(2.*wind+1.),2.);
+    arms*=smoothstep(.14,.3,r);
+    // Dust runs along the inner edge of each arm.
+    float dust=pow(.5+.5*cos(wind+.9),3.)*smoothstep(.12,.3,r);
+    float light=2.2*exp(-r/.45)*(.25+1.1*arms)*(.75+.3*n.y+.35*grain.y)*(1.-.65*dust);
+    // A round bulge stands above the disc, around the bar.
+    float core=bell(q/(.14*R))+.8*bell(g/vec2(.27,.09));
+    vec3 glow=mix(vec3(1.,.8,.58),vec3(.64,.77,1.),sat(1.3*arms));
+    glow=mix(glow,vec3(1.,.42,.6),.75*step(.62,grain.x)*sat(arms));
+    glow=mix(glow,vec3(1.,.93,.76),sat(core));
+    float bright=sat(light+core);
+    put(glow,stroke(.9,.22+.5*bright,screenAngle(vec2(-plane.y,plane.x*sinB)),0.),
+        bright*fade(.8,1.1,r));
+}
 void moon(vec2 p,int i) {
     vec4 m=moons[i];
     vec2 d=toView(p-m.xy)/m.w;
@@ -116,11 +154,46 @@ void moon(vec2 p,int i) {
     if(r>2.1)return;
     float aa=.55*px/m.w;
     float disk=fade(1.-aa,1.+aa,r);
+    if(body==3) {
+        // Dwarf galaxies are soft clouds of stars. The Magellanic Clouds are
+        // young and blue, and the large one has a bar.
+        vec4 n=noise4(d*4.+float(i)*31.);
+        float cloud=bell(d/.62)*(.8+.4*n.x);
+        if(i==1)cloud+=.6*bell(vec2(.8*d.x+.6*d.y,.8*d.y-.6*d.x)/vec2(.6,.2));
+        put(i==1||i==2?vec3(.72,.83,1.):vec3(1.,.84,.66),stroke(.4,.4,0.,0.),
+            sat(cloud)*(i<3?1.:.75));
+        return;
+    }
     vec3 normal=vec3(d,sqrt(max(0.,1.-r*r)));
+    vec2 at=onPlane(toView(m.xy-.5));
+    // The planets take their light from the Sun in the middle.
+    vec3 light=body==2?vec3(-at.x,-at.y*sinB,at.y*cosB)/max(length(at),1e-4):sunView;
     // Wrap the light so a crescent moon stays visible at this size.
-    float lit=sat(.34+.76*dot(normal,sunView));
-    lit*=1.-.93*eclipse(onPlane(toView(m.xy-.5)),m.w);
+    float lit=sat(.34+.76*dot(normal,light));
+    if(body<2)lit*=1.-.93*eclipse(at,m.w);
+    // A planet between us and the Sun still shows a dim face.
+    if(body==2)lit=mix(.3,1.,sat(.5+.62*dot(normal,light)));
     vec3 rock=vec3(.8,.8,.82);
+    if(body==2) {
+        vec4 n=noise4(d*5.+float(i)*31.);
+        rock=vec3(.62,.58,.54)+.1*n.x;
+        if(i==1)rock=vec3(.95,.84,.58)+.05*n.x;
+        if(i==2)rock=mix(mix(vec3(.13,.33,.8),vec3(.3,.52,.24),smoothstep(.1,.3,n.x)),
+                         vec3(1.),smoothstep(.2,.6,n.y));
+        if(i==3)rock=mix(vec3(.84,.42,.22)+.08*n.x,vec3(1.),smoothstep(.72,.86,abs(d.y)));
+        if(i==4)rock=mix(vec3(.94,.85,.7),vec3(.62,.38,.22),.5+.5*sin(d.y*10.+n.x));
+        if(i==5)rock=mix(vec3(.95,.84,.6),vec3(.8,.65,.42),.5+.5*sin(d.y*8.));
+        if(i==6)rock=vec3(.62,.86,.88);
+        if(i==7)rock=vec3(.25,.4,.92)+.08*n.x;
+        // Saturn's rings pass behind the globe and then in front of it.
+        float far=length(vec2(d.x,d.y/.42));
+        float ring=i==5?.85*smoothstep(1.3,1.42,far)*fade(1.95,2.05,far):0.;
+        vec4 arc=stroke(.9,.3,screenAngle(vec2(1.,0.)),0.);
+        if(d.y>=0.)put(vec3(.8,.72,.56),arc,ring);
+        put(rock*lit,stroke(.9,.9,0.,0.),disk);
+        if(d.y<0.)put(vec3(.8,.72,.56),arc,ring);
+        return;
+    }
     if(body==1) {
         // Sulfur Io, icy Europa, grooved Ganymede and dark Callisto.
         vec4 n=noise4(d*9.+float(i)*31.);
@@ -176,7 +249,7 @@ void main() {
     cosB=sqrt(1.-sinB*sinB);
     sr=sin(view.z);
     cr=cos(view.z);
-    polar=body==0?.902:.935;
+    polar=body==0?.902:body==1?.935:1.;
     // The phase follows the clock, from nearly full by day to a crescent at night.
     float azimuth=mix(.55,2.15,dusk);
     sun=vec3(vec2(-sin(azimuth),-cos(azimuth))*sqrt(1.-view.w*view.w),view.w);
@@ -189,7 +262,9 @@ void main() {
         space(p,q);
         for(int i=0;i<count;i++)if(moons[i].z<0.)moon(p,i);
         if(body==0&&q.y>0.)rings(q);
-        planet(q);
+        if(body<2)planet(q);
+        if(body==2)star(q);
+        if(body==3)galaxy(q);
         if(body==0&&q.y<=0.)rings(q);
     } else {
         // Only the moons leave the window.

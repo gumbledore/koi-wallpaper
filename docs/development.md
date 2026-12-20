@@ -27,7 +27,7 @@ with the final approach.
 
 ## The planet scenes
 
-`--scene saturn` and `--scene jupiter` keep the surface, the stroke
+`--scene saturn`, `jupiter`, `sol` and `milky-way` keep the surface, the stroke
 textures and the final pass, and replace the fish with
 [an orrery](../src/orrery.h) and [its own shader](../shaders/planets.frag).
 The orrery places each moon on a circle in the orbital plane and projects
@@ -38,6 +38,11 @@ the square use the same damage rectangles as travelling koi.
 Another planet needs a row in `systems`, a cloud pattern in `planet` and
 moon colours in `moon`, selected by the `body` uniform. Keep the size of
 the GLSL moon arrays in sync with `MOONS`.
+
+The Sun and the Milky Way reuse the orrery with a different middle. `star`
+and `galaxy` draw it in place of `planet`, and `moon` draws the planets
+and the dwarf galaxies. A scene named in `systems` also needs adding to
+`theme/koi-theme` and the stills in the Makefile to join the theme.
 
 ## Where to make changes
 
@@ -64,7 +69,7 @@ Run from the repository root.
 
 ```sh
 make test         # simulations only
-make snapshots    # seven PNG renders under build/
+make snapshots    # nine PNG renders under build/
 make check        # both suites
 ```
 

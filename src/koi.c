@@ -625,7 +625,7 @@ int main(int argc, char **argv) {
                     orrery = &systems[s];
                 }
             if (scene < 0)
-                die("Unknown scene. Use pond, saturn or jupiter.");
+                die("Unknown scene. Use pond, saturn, jupiter, sol or milky-way.");
         }
         else if (!strcmp(argv[i], "--stats"))
             stats = true;
@@ -651,7 +651,7 @@ int main(int argc, char **argv) {
             puts("Koi | Live Wayland wallpaper\n\n"
                  "  koi --check          Check Wayland protocols without opening a surface\n"
                  "  koi [options]        Start the wallpaper, press Ctrl+C to stop\n\n"
-                 "  --scene NAME         pond (default), saturn or jupiter, each with its moons\n"
+                 "  --scene NAME         pond (default), saturn, jupiter, sol or milky-way\n"
                  "  --size N             Pond side, 120..2160 (default 480 logical pixels)\n"
                  "  --fps N              Frame cap, 10..120 (default 60)\n"
                  "  --square-only        Keep the existing background around the pond\n"

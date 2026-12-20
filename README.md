@@ -185,6 +185,7 @@ exec ~/.local/bin/koi --size 480 --fps 60
 | `./koi --square-only --size 480` | Show your existing wallpaper around the square and keep the fish inside |
 | `./koi --seed 41` | Repeat a particular swim pattern on the same layout |
 | `./koi --scene saturn` | Swap the pond for [Saturn or Jupiter and their moons](#saturn-and-jupiter) |
+| `./koi --scene sol` | Swap it for [the Solar System or the Milky Way](#the-solar-system-and-the-milky-way) |
 | `./koi --help` | Show all switches and ranges |
 
 Combine settings freely. The size range is 120–2160 and the frame cap is
@@ -227,12 +228,33 @@ exaggerated. The local clock sets the phase. The planet is nearly full by
 day and a crescent at night. Every other switch works as it does for the
 pond, and `--seed` picks the starting positions of the moons.
 
+### The Solar System and the Milky Way
+
+![The Sun with the inner planets close by and Jupiter, Saturn, Uranus and Neptune out on the desktop](docs/sol.png)
+
+`./koi --scene sol` puts the Sun in the square with all eight planets
+around it, one year every 80 seconds. Mercury laps the Sun in 19 seconds
+and Neptune takes 3 hours and 40 minutes. Each planet is lit from the
+middle, so it shows a full face beyond the Sun and a dim one in front of it.
+
+![A barred spiral galaxy with blue arms, with the two Magellanic Clouds and other dwarf galaxies around it](docs/milky-way.png)
+
+`./koi --scene milky-way` shows the galaxy from outside. The bar and the
+trailing arms turn once in five minutes. The Sagittarius, Sculptor and
+Fornax dwarf galaxies and the two Magellanic Clouds circle it. This scene
+is the least literal. The real satellites follow tilted, stretched orbits
+that take a billion years or more. Here they share one plane and their
+periods grow with their distance.
+
+Distances and sizes are compressed as in the planet scenes. The local clock
+only tints the colours of these two.
+
 ### Omarchy theme
 
 `make install-theme` installs Koi and a dark theme named Solarium for
-[Omarchy](https://omarchy.org). Its backgrounds are stills of Saturn, Jupiter
-and the pond, rendered during installation. The colours stay the same for
-all three.
+[Omarchy](https://omarchy.org). Its backgrounds are stills of Saturn, Jupiter,
+the pond, the Solar System and the Milky Way, rendered during installation.
+The colours stay the same for all five.
 
 ```sh
 make install-theme
