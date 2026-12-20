@@ -9,7 +9,9 @@ GEN := build/layer build/viewporter build/fractional-scale
 SOURCES := src/koi.c $(addsuffix .c,$(GEN)) build/xdg.c
 .DEFAULT_GOAL := koi
 .DELETE_ON_ERROR:
-.PHONY: all check test snapshots install uninstall clean
+OMARCHY ?= $(HOME)/.config/omarchy
+THEME := $(OMARCHY)/themes/solarium
+.PHONY: all check test snapshots install uninstall install-theme uninstall-theme clean
 
 all: koi
 
@@ -68,6 +70,22 @@ install: koi
 
 uninstall:
 	$(RM) "$(DESTDIR)$(BINDIR)/koi"
+
+# An Omarchy theme whose backgrounds are stills of each scene. While it is
+# the current theme, koi-theme runs the live scene of the chosen background.
+install-theme: install
+	install -Dm644 theme/colors.toml "$(THEME)/colors.toml"
+	install -Dm755 theme/koi-theme "$(DESTDIR)$(BINDIR)/koi-theme"
+	install -Dm755 theme/hook "$(OMARCHY)/hooks/theme-set.d/koi"
+	install -Dm755 theme/hook "$(OMARCHY)/hooks/post-boot.d/koi"
+	mkdir -p "$(THEME)/backgrounds"
+	./koi --scene saturn --hour 12 --seed 9 --size 1000 --desktop 2560x1600 --seconds 300 --snapshot "$(THEME)/backgrounds/1-saturn.png"
+	./koi --scene jupiter --hour 12 --seed 2 --size 1000 --desktop 2560x1600 --seconds 31 --snapshot "$(THEME)/backgrounds/2-jupiter.png"
+	./koi --scene pond --hour 12 --seed 41 --size 1000 --desktop 2560x1600 --seconds 12 --snapshot "$(THEME)/backgrounds/3-pond.png"
+
+uninstall-theme:
+	$(RM) -r "$(THEME)"
+	$(RM) "$(DESTDIR)$(BINDIR)/koi-theme" "$(OMARCHY)/hooks/theme-set.d/koi" "$(OMARCHY)/hooks/post-boot.d/koi"
 
 clean:
 	$(RM) -r build koi

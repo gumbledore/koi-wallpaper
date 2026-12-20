@@ -1,0 +1,3 @@
+#!/bin/bash
+# Omarchy runs this after a theme change and at login.
+setsid -f "$HOME/.local/bin/koi-theme" >/dev/null 2>&1

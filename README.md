@@ -227,6 +227,29 @@ exaggerated. The local clock sets the phase. The planet is nearly full by
 day and a crescent at night. Every other switch works as it does for the
 pond, and `--seed` picks the starting positions of the moons.
 
+### Omarchy theme
+
+`make install-theme` installs Koi and a dark theme named Solarium for
+[Omarchy](https://omarchy.org). Its backgrounds are stills of Saturn, Jupiter
+and the pond, rendered during installation. The colours stay the same for
+all three.
+
+```sh
+make install-theme
+omarchy theme set Solarium
+```
+
+While Solarium is the current theme, the live scene of the chosen background
+runs over the still. Cycle backgrounds to change scene. Choosing another
+theme stops it. The scene also starts at login. Set `KOI_SIZE` in your
+session to change the side from 720.
+
+This adds `~/.local/bin/koi-theme`, the theme in
+`~/.config/omarchy/themes/solarium` and a hook named `koi` in the
+`theme-set.d` and `post-boot.d` folders of `~/.config/omarchy/hooks`.
+The source directory is not needed afterwards. `make uninstall-theme`
+removes them.
+
 ### Save a still
 
 Recreate the opening illustration's layout and motion, or save a square
@@ -240,7 +263,7 @@ close-up. Both commands render a PNG and exit.
 Snapshot sizes are physical pixels, with a default side of 720.
 `--desktop WIDTHxHEIGHT` sets the canvas (120–8192 per side) and must
 fit the pond. `--seconds` advances motion by 0–600 whole seconds. Lighting
-still follows the current local time. Snapshots use surfaceless Mesa EGL
+follows the current local time unless you pass `--hour 0`–`23`. Snapshots use surfaceless Mesa EGL
 and capture only Koi's own rendering.
 
 ## Troubleshooting

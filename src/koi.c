@@ -77,6 +77,7 @@ static EGLContext context;
 static GLuint sim, draw, layers[2], target;
 static GLint t_loc, lighting_loc, joint_loc, traits_loc, dragon_loc, visitors_loc;
 static GLint moons_loc, orbits_loc;
+static int fixed_hour = -1;
 
 // The wall clock drives only the palette. Motion uses monotonic time so
 // sleeping, waking and changing time zones cannot advance the fish.
@@ -90,6 +91,8 @@ static void update_lighting(void) {
         return;
     last = stamp;
     float hour = local->tm_hour + local->tm_min / 60.f + local->tm_sec / 3600.f;
+    if (fixed_hour >= 0)
+        hour = fixed_hour;
     static const struct {
         float hour, warmth, night;
     } sky[] = {
@@ -630,6 +633,8 @@ int main(int argc, char **argv) {
             size = pixels = number(argv[++i], 120, 2160);
         else if (!strcmp(argv[i], "--fps") && i + 1 < argc)
             fps = number(argv[++i], 10, 120);
+        else if (!strcmp(argv[i], "--hour") && i + 1 < argc)
+            fixed_hour = number(argv[++i], 0, 23);
         else if (!strcmp(argv[i], "--seed") && i + 1 < argc)
             seed = number(argv[++i], 0, UINT32_MAX);
         else if (!strcmp(argv[i], "--desktop") && i + 1 < argc) {
@@ -650,6 +655,7 @@ int main(int argc, char **argv) {
                  "  --size N             Pond side, 120..2160 (default 480 logical pixels)\n"
                  "  --fps N              Frame cap, 10..120 (default 60)\n"
                  "  --square-only        Keep the existing background around the pond\n"
+                 "  --hour N             Light the scene for hour 0..23, not the local clock\n"
                  "  --seed N             Repeat a swim pattern (default random)\n"
                  "  --stats              Report frame rate and client CPU use on exit\n\n"
                  "  --snapshot FILE      Save a PNG (default 720 physical pixels) and exit\n"
