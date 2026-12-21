@@ -184,6 +184,8 @@ exec ~/.local/bin/koi --size 480 --fps 60
 | `./koi --size 360 --fps 30 --stats` | Smaller pond, lower frame cap and a performance report on exit |
 | `./koi --square-only --size 480` | Show your existing wallpaper around the square and keep the fish inside |
 | `./koi --seed 41` | Repeat a particular swim pattern on the same layout |
+| `./koi --scene saturn` | Swap the pond for [Saturn or Jupiter and their moons](#saturn-and-jupiter) |
+| `./koi --scene sol` | Swap it for [the Solar System or the Milky Way](#the-solar-system-and-the-milky-way) |
 | `./koi --help` | Show all switches and ranges |
 
 Combine settings freely. The size range is 120–2160 and the frame cap is
@@ -204,6 +206,72 @@ The colours fade between these points using your computer's local clock.
 The schedule stays the same year-round. Motion uses a separate clock, so a
 time zone change affects the light without skipping the fish forward.
 
+### Saturn and Jupiter
+
+![Saturn and its rings in a field of stars, with Titan and other moons out on the desktop](docs/saturn.png)
+
+`./koi --scene saturn` turns the square into an orrery. Mimas, Enceladus,
+Tethys, Dione, Rhea, Titan and Iapetus circle the planet with their true
+period ratios, one day every 32 seconds. Mimas laps Saturn in half a minute
+and Iapetus takes 42 minutes.
+
+![Jupiter with its red spot and the shadow of Io on the clouds, with an outer moon out on the desktop](docs/jupiter.png)
+
+`./koi --scene jupiter` shows Io, Europa, Ganymede and Callisto, one day
+every 17 seconds. Io laps Jupiter in half a minute and Callisto takes under
+five. The inner moons cross the face of the planet, drop their shadows on
+the clouds, and fade as they pass through Jupiter's own shadow behind it.
+
+In both scenes, distances are compressed so the inner moons stay near the
+planet while the outer ones travel across your desktop. Moon sizes are
+exaggerated. The local clock sets the phase. The planet is nearly full by
+day and a crescent at night. Every other switch works as it does for the
+pond, and `--seed` picks the starting positions of the moons.
+
+### The Solar System and the Milky Way
+
+![The Sun with the inner planets close by and Jupiter, Saturn, Uranus and Neptune out on the desktop](docs/sol.png)
+
+`./koi --scene sol` puts the Sun in the square with all eight planets
+around it, one year every 80 seconds. Mercury laps the Sun in 19 seconds
+and Neptune takes 3 hours and 40 minutes. Each planet is lit from the
+middle, so it shows a full face beyond the Sun and a dim one in front of it.
+
+![A barred spiral galaxy with blue arms, with the two Magellanic Clouds and other dwarf galaxies around it](docs/milky-way.png)
+
+`./koi --scene milky-way` shows the galaxy from outside. The bar and the
+trailing arms turn once in five minutes. The Sagittarius, Sculptor and
+Fornax dwarf galaxies and the two Magellanic Clouds circle it. This scene
+is the least literal. The real satellites follow tilted, stretched orbits
+that take a billion years or more. Here they share one plane and their
+periods grow with their distance.
+
+Distances and sizes are compressed as in the planet scenes. The local clock
+only tints the colours of these two.
+
+### Omarchy theme
+
+`make install-theme` installs Koi and a dark theme named Solarium for
+[Omarchy](https://omarchy.org). Its backgrounds are stills of Saturn, Jupiter,
+the pond, the Solar System and the Milky Way, rendered during installation.
+The colours stay the same for all five.
+
+```sh
+make install-theme
+omarchy theme set Solarium
+```
+
+While Solarium is the current theme, the live scene of the chosen background
+runs over the still. Cycle backgrounds to change scene. Choosing another
+theme stops it. The scene also starts at login. Set `KOI_SIZE` in your
+session to change the side from 720.
+
+This adds `~/.local/bin/koi-theme`, the theme in
+`~/.config/omarchy/themes/solarium` and a hook named `koi` in the
+`theme-set.d` and `post-boot.d` folders of `~/.config/omarchy/hooks`.
+The source directory is not needed afterwards. `make uninstall-theme`
+removes them.
+
 ### Save a still
 
 Recreate the opening illustration's layout and motion, or save a square
@@ -217,7 +285,7 @@ close-up. Both commands render a PNG and exit.
 Snapshot sizes are physical pixels, with a default side of 720.
 `--desktop WIDTHxHEIGHT` sets the canvas (120–8192 per side) and must
 fit the pond. `--seconds` advances motion by 0–600 whole seconds. Lighting
-still follows the current local time. Snapshots use surfaceless Mesa EGL
+follows the current local time unless you pass `--hour 0`–`23`. Snapshots use surfaceless Mesa EGL
 and capture only Koi's own rendering.
 
 ## Troubleshooting

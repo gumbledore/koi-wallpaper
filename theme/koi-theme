@@ -1,0 +1,25 @@
+#!/bin/bash
+# Run the live scene named by the Solarium theme's current background, such
+# as 1-saturn.png. Stops when another theme is chosen.
+state="$HOME/.local/state/omarchy/current"
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/koi-theme.lock"
+flock -n 9 || exit 0
+pid= running=
+trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null' EXIT
+while [[ $(cat "$state/theme.name" 2>/dev/null) == solarium ]]; do
+  scene=$(basename "$(readlink "$state/background")")
+  scene=${scene#*-}
+  scene=${scene%.*}
+  if [[ $scene != "$running" ]]; then
+    [[ -n $pid ]] && kill "$pid" 2>/dev/null && wait "$pid" 2>/dev/null
+    pid=
+    case $scene in
+      pond|saturn|jupiter|sol|milky-way)
+        "$(dirname "$0")/koi" --scene "$scene" --size "${KOI_SIZE:-720}" 9>&- &
+        pid=$!
+        ;;
+    esac
+    running=$scene
+  fi
+  sleep 2
+done

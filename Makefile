@@ -4,16 +4,18 @@ PKG_CONFIG ?= pkg-config
 CFLAGS ?= -O3 -Wall -Wextra -Wpedantic
 PKGS := wayland-client wayland-egl egl glesv2 libpng
 PROTOCOLS := $(shell $(PKG_CONFIG) --variable=pkgdatadir wayland-protocols)
-SIM := src/swim.h src/excursion.h src/flight.h src/water.h
+SIM := src/swim.h src/excursion.h src/flight.h src/water.h src/orrery.h
 GEN := build/layer build/viewporter build/fractional-scale
 SOURCES := src/koi.c $(addsuffix .c,$(GEN)) build/xdg.c
 .DEFAULT_GOAL := koi
 .DELETE_ON_ERROR:
-.PHONY: all check test snapshots install uninstall clean
+OMARCHY ?= $(HOME)/.config/omarchy
+THEME := $(OMARCHY)/themes/solarium
+.PHONY: all check test snapshots install uninstall install-theme uninstall-theme clean
 
 all: koi
 
-koi: $(SOURCES) $(addsuffix .h,$(GEN)) $(SIM) build/pond.inc build/dots.inc Makefile
+koi: $(SOURCES) $(addsuffix .h,$(GEN)) $(SIM) build/pond.inc build/planets.inc build/dots.inc Makefile
 	$(PKG_CONFIG) --print-errors --exists $(PKGS)
 	$(CC) -std=c11 $(CPPFLAGS) $(CFLAGS) -Ibuild $$($(PKG_CONFIG) --cflags $(PKGS)) \
 	    $(SOURCES) $(LDFLAGS) $$($(PKG_CONFIG) --libs $(PKGS)) -lm $(LDLIBS) -o $@
@@ -45,14 +47,23 @@ build/xdg.c: $(PROTOCOLS)/stable/xdg-shell/xdg-shell.xml | build
 build/test_swim: tests/test_swim.c $(SIM) Makefile | build
 	$(CC) -std=c11 $(CPPFLAGS) $(CFLAGS) -UNDEBUG -Isrc $< $(LDFLAGS) -lm $(LDLIBS) -o $@
 
-test: build/test_swim
+build/test_orrery: tests/test_orrery.c $(SIM) Makefile | build
+	$(CC) -std=c11 $(CPPFLAGS) $(CFLAGS) -UNDEBUG -Isrc $< $(LDFLAGS) -lm $(LDLIBS) -o $@
+
+test: build/test_swim build/test_orrery
 	./build/test_swim
+	./build/test_orrery
 
 snapshots: koi | build
 	./koi --seed 72 --size 360 --snapshot build/small.png
 	./koi --seed 72 --size 1080 --seconds 15 --snapshot build/large.png
 	./koi --seed 3 --size 360 --desktop 1024x720 --seconds 13 --snapshot build/outside.png
 	./koi --seed 3 --size 720 --desktop 2560x1440 --seconds 17 --snapshot build/return.png
+	./koi --scene saturn --seed 3 --size 720 --snapshot build/saturn.png
+	./koi --scene saturn --seed 3 --size 360 --desktop 1280x720 --seconds 90 --snapshot build/moons.png
+	./koi --scene jupiter --seed 3 --size 720 --snapshot build/jupiter.png
+	./koi --scene sol --seed 3 --size 360 --desktop 1280x720 --seconds 40 --snapshot build/sol.png
+	./koi --scene milky-way --seed 3 --size 720 --snapshot build/milky-way.png
 
 check: test snapshots
 
@@ -61,6 +72,24 @@ install: koi
 
 uninstall:
 	$(RM) "$(DESTDIR)$(BINDIR)/koi"
+
+# An Omarchy theme whose backgrounds are stills of each scene. While it is
+# the current theme, koi-theme runs the live scene of the chosen background.
+install-theme: install
+	install -Dm644 theme/colors.toml "$(THEME)/colors.toml"
+	install -Dm755 theme/koi-theme "$(DESTDIR)$(BINDIR)/koi-theme"
+	install -Dm755 theme/hook "$(OMARCHY)/hooks/theme-set.d/koi"
+	install -Dm755 theme/hook "$(OMARCHY)/hooks/post-boot.d/koi"
+	mkdir -p "$(THEME)/backgrounds"
+	./koi --scene saturn --hour 12 --seed 9 --size 1000 --desktop 2560x1600 --seconds 300 --snapshot "$(THEME)/backgrounds/1-saturn.png"
+	./koi --scene jupiter --hour 12 --seed 2 --size 1000 --desktop 2560x1600 --seconds 31 --snapshot "$(THEME)/backgrounds/2-jupiter.png"
+	./koi --scene pond --hour 12 --seed 41 --size 1000 --desktop 2560x1600 --seconds 12 --snapshot "$(THEME)/backgrounds/3-pond.png"
+	./koi --scene sol --hour 12 --seed 5 --size 1000 --desktop 2560x1600 --seconds 60 --snapshot "$(THEME)/backgrounds/4-sol.png"
+	./koi --scene milky-way --hour 12 --seed 7 --size 1000 --desktop 2560x1600 --seconds 60 --snapshot "$(THEME)/backgrounds/5-milky-way.png"
+
+uninstall-theme:
+	$(RM) -r "$(THEME)"
+	$(RM) "$(DESTDIR)$(BINDIR)/koi-theme" "$(OMARCHY)/hooks/theme-set.d/koi" "$(OMARCHY)/hooks/post-boot.d/koi"
 
 clean:
 	$(RM) -r build koi
