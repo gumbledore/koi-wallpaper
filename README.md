@@ -223,7 +223,8 @@ five. The inner moons cross the face of the planet, drop their shadows on
 the clouds, and fade as they pass through Jupiter's own shadow behind it.
 
 In both scenes, distances are compressed so the inner moons stay near the
-planet while the outer ones travel across your desktop. Moon sizes are
+planet while the outer ones travel across your desktop. The outermost
+swings past the edge of the screen and back. Moon sizes are
 exaggerated. The local clock sets the phase. The planet is nearly full by
 day and a crescent at night. Every other switch works as it does for the
 pond, and `--seed` picks the starting positions of the moons.
