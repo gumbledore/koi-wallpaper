@@ -62,6 +62,8 @@ snapshots: koi | build
 	./koi --scene saturn --seed 3 --size 720 --snapshot build/saturn.png
 	./koi --scene saturn --seed 3 --size 360 --desktop 1280x720 --seconds 90 --snapshot build/moons.png
 	./koi --scene jupiter --seed 3 --size 720 --snapshot build/jupiter.png
+	./koi --scene sol --seed 3 --size 360 --desktop 1280x720 --seconds 40 --snapshot build/sol.png
+	./koi --scene milky-way --seed 3 --size 720 --snapshot build/milky-way.png
 
 check: test snapshots
 
@@ -82,6 +84,8 @@ install-theme: install
 	./koi --scene saturn --hour 12 --seed 9 --size 1000 --desktop 2560x1600 --seconds 300 --snapshot "$(THEME)/backgrounds/1-saturn.png"
 	./koi --scene jupiter --hour 12 --seed 2 --size 1000 --desktop 2560x1600 --seconds 31 --snapshot "$(THEME)/backgrounds/2-jupiter.png"
 	./koi --scene pond --hour 12 --seed 41 --size 1000 --desktop 2560x1600 --seconds 12 --snapshot "$(THEME)/backgrounds/3-pond.png"
+	./koi --scene sol --hour 12 --seed 5 --size 1000 --desktop 2560x1600 --seconds 60 --snapshot "$(THEME)/backgrounds/4-sol.png"
+	./koi --scene milky-way --hour 12 --seed 7 --size 1000 --desktop 2560x1600 --seconds 60 --snapshot "$(THEME)/backgrounds/5-milky-way.png"
 
 uninstall-theme:
 	$(RM) -r "$(THEME)"

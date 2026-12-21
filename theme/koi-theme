@@ -14,7 +14,7 @@ while [[ $(cat "$state/theme.name" 2>/dev/null) == solarium ]]; do
     [[ -n $pid ]] && kill "$pid" 2>/dev/null && wait "$pid" 2>/dev/null
     pid=
     case $scene in
-      pond|saturn|jupiter)
+      pond|saturn|jupiter|sol|milky-way)
         "$(dirname "$0")/koi" --scene "$scene" --size "${KOI_SIZE:-720}" 9>&- &
         pid=$!
         ;;
