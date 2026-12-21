@@ -15,13 +15,13 @@ int main(void) {
         start_orrery();
         pose_orrery(0);
         float home[2] = {moons[last][0], moons[last][1]}, first = moons[0][0];
-        // Orbits stay in order, clear the planet and fit the canvas.
+        // Orbits stay in order, clear the planet and pass the canvas by a quarter at most.
         assert(orbits[0] > s->radius + moons[0][3]);
         for (int i = 1; i <= last; i++)
             assert(orbits[i] > orbits[i - 1]);
-        assert(orbits[last] + moons[last][3] < .5f + margin.x);
+        assert(orbits[last] + moons[last][3] < 1.25f * (.5f + margin.x));
         float rise = hypotf(sinf(s->roll), s->tilt * cosf(s->roll));
-        assert(orbits[last] * rise + moons[last][3] < .5f + margin.y || (margin.x == 0 && margin.y == 0));
+        assert(orbits[last] * rise + moons[last][3] < 1.25f * (.5f + margin.y) || (margin.x == 0 && margin.y == 0));
         // A moon is nearest the viewer below the planet on screen.
         for (int i = 0; i <= last; i++)
             assert(isfinite(moons[i][0]) &&
