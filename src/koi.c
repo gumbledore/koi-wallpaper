@@ -18,6 +18,7 @@
 #include <string.h>
 #include <sys/random.h>
 #include <time.h>
+#include <unistd.h>
 #include <wayland-client.h>
 #include <wayland-egl.h>
 
@@ -34,8 +35,12 @@ static int native_size(int logical) {
 }
 static bool square_only, stats;
 static volatile sig_atomic_t stopped;
+// libwayland retries a blocking read on EINTR, so a flag alone can leave koi
+// asleep forever when frame callbacks stop. Exit at once unless --stats.
 static void stop(int sig) {
     (void)sig;
+    if (!stats)
+        _exit(0);
     stopped = 1;
 }
 static void die(const char *s) {
