@@ -18,6 +18,7 @@
 #include <string.h>
 #include <sys/random.h>
 #include <time.h>
+#include <unistd.h>
 #include <wayland-client.h>
 #include <wayland-egl.h>
 
@@ -34,8 +35,12 @@ static int native_size(int logical) {
 }
 static bool square_only, stats;
 static volatile sig_atomic_t stopped;
+// libwayland retries a blocking read on EINTR, so a flag alone can leave koi
+// asleep forever when frame callbacks stop. Exit at once unless --stats.
 static void stop(int sig) {
     (void)sig;
+    if (!stats)
+        _exit(0);
     stopped = 1;
 }
 static void die(const char *s) {
@@ -425,7 +430,7 @@ static const struct wp_fractional_scale_v1_listener scale_events = {preferred_sc
 static struct zwlr_layer_shell_v1 *shell;
 static struct wl_surface *root;
 static struct wp_viewport *view;
-static bool configured, ready = true;
+static bool configured, ready = true, waiting;
 static void global(void *data, struct wl_registry *reg, uint32_t name, const char *type,
                    uint32_t ver) {
     (void)data;
@@ -486,6 +491,7 @@ static void frame_done(void *data, struct wl_callback *cb, uint32_t time) {
     (void)time;
     wl_callback_destroy(cb);
     ready = true;
+    waiting = false;
 }
 static const struct wl_callback_listener frame_listener = {frame_done};
 // Only output configuration and fractional scale can change the buffer.
@@ -564,6 +570,10 @@ static void run(struct wl_egl_window *window) {
         if (wl_display_dispatch_pending(display) < 0)
             break;
         double t = now();
+        // The compositor can drop a frame callback while the desktop is
+        // covered. Paint once a second without one so koi resumes.
+        if (!ready && t - last >= 1.)
+            ready = true;
         if (ready && t >= due) {
             // Freeze the simulation while frame callbacks are suspended.
             step(fmin(t - last, .10));
@@ -575,14 +585,17 @@ static void run(struct wl_egl_window *window) {
             if (due <= t)
                 due = t + period;
             ready = false;
-            wl_callback_add_listener(wl_surface_frame(root), &frame_listener, NULL);
+            if (!waiting) {
+                wl_callback_add_listener(wl_surface_frame(root), &frame_listener, NULL);
+                waiting = true;
+            }
             if (!present())
                 die("Failed to present the frame.");
             continue;
         }
         if (wl_display_flush(display) < 0 && errno != EAGAIN)
             break;
-        int timeout = ready ? (int)ceil(1000. * (due - t)) : -1;
+        int timeout = (int)fmax(0., ceil(1000. * ((ready ? due : last + 1.) - t)));
         int n = poll(&fd, 1, timeout);
         if (n < 0 && errno == EINTR)
             continue;
